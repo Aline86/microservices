@@ -1,0 +1,158 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  db:
+    image: pgvector/pgvector:pg17-trixie
+    container_name: postgres_db_microservices
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-myapp}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./microservices/api-gateway/.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+  nestjs:
+    build: ./microservices/api-gateway
+    container_name: api-gateway
+    restart: always
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./microservices/api-gateway/.env
+    depends_on:
+      - broker
+      - db
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-myapp}?schema=public
+    command: >
+      sh -c "
+        until pg_isready -h db -U postgres; do sleep 2; done &&
+        npm install @prisma/client @prisma/adapter-pg pg &&
+        npx prisma generate &&
+        npx prisma migrate deploy &&
+        npx prisma db seed || true &&
+        npm run start
+      "
+    volumes:
+      - ./microservices/api-gateway:/app
+      - /app/node_modules
+    networks:
+      - app_network
+
+  #ollama:
+  #  build:
+  #    context: ./microservices/ollama-model
+  #    dockerfile: Dockerfile # ou le chemin vers ton Dockerfile
+  #  container_name: ollama
+  #  ports:
+  #    - "11434:11434"
+  #  volumes:
+  #    - ollama_data:/root/.ollama # persist les modèles téléchargés
+  #  networks:
+  #   - app_network
+  #  environment:
+  #   OLLAMA_MAX_LOADED_MODELS: "1" # un seul modèle en mémoire à la fois
+  #   OLLAMA_NUM_PARALLEL: "1" # une seule requête parallèle
+  #  OLLAMA_FLASH_ATTENTION: "1"
+  #   MODEL_TO_LOAD: "phi3:mini"
+  # entrypoint: ["/start-ollama.sh"]
+  # healthcheck:
+  #   test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+  #   interval: 10s
+  #   timeout: 5s
+  #   retries: 10
+  #    start_period: 30s
+  cache:
+    image: redis:latest
+    container_name: redis_cache
+    restart: always
+    ports:
+      - "6379:6379"
+    command:
+      [
+        "redis-server",
+        "--save",
+        "20",
+        "1",
+        "--requirepass",
+        "eYVX7EwVmmxKPCDmwMtyKVge8oLd2t81",
+      ]
+    volumes:
+      - cache:/data
+    healthcheck:
+      test:
+        ["CMD", "redis-cli", "-a", "eYVX7EwVmmxKPCDmwMtyKVge8oLd2t81", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+  favorites:
+    mem_limit: 4g
+    memswap_limit: 4g
+    container_name: favorites
+    build:
+      context: ./microservices/front
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      WATCHPACK_POLLING: "true"
+      REDIS_HOST: cache
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: eYVX7EwVmmxKPCDmwMtyKVge8oLd2t81
+    volumes:
+      - ./microservices/front:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  broker:
+    image: apache/kafka:latest
+    hostname: broker
+    container_name: broker
+    ports:
+      - ${KAFKA_PORT}:9092
+    env_file:
+      - .env.kafka
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "kafka-topics.sh --bootstrap-server localhost:9092 --list",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+  cache:
+    driver: local
+#  ollama_data:
+networks:
+  app_network:

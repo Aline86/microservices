@@ -1,0 +1,40 @@
+datasource db {                                                                                                                                                                                                                                                             
+   provider = "postgresql"
+
+}
+
+generator client {
+  provider = "prisma-client-js"   
+  output   = "./generated/prisma"
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  password  String
+  histories History[]
+}
+
+model History {
+  id           Int          @id @default(autoincrement())
+  request_text String
+  id_vecteur   Int?
+  id_category  Int?
+  id_user      Int
+  user         User         @relation(fields: [id_user], references: [id])
+  category     Category?    @relation(fields: [id_category], references: [id])
+  vector       MovieVector? @relation(fields: [id_vecteur], references: [id])
+}
+
+model MovieVector {
+  id             Int                        @id @default(autoincrement())
+  title          String                     @unique
+  tags           String?
+  embedding      Unsupported("vector(384)")
+  histories      History[]
+}
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  histories History[]
+}
