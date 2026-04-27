@@ -244,8 +244,6 @@ Guide API REST, modules, contrôleurs, providers — base solide pour une API Ga
 NestJS microservices & Kafka intégration (producteur/consommateur)
 👉 https://docs.nestjs.com/microservices/kafka
 
-Ta phrase est correcte : l’API Gateway expose les endpoints HTTP et communique avec les services via events/messages, p. ex. Kafka, Redis ou HTTP direct.
-
 🧠 2️⃣ NestJS + Kafka — event‑driven workflows & gestion d’événements
 📘 NestJS microservices + Kafka (patterns & options)
 
@@ -305,11 +303,3 @@ Redis documentation pour AI & vector caches (utile si tu changes d’avis)
 
 Intégration avec vecteur stores (Redis, pgvector)
 👉 https://docs.langchain.com/oss/javascript/integrations/vectorstores/redis
-
-
-- create seed user for prisma in nestjs
-- create authentication in nestjs but at the end when I managed to create a full flow
-- create a request to llm from gateway by creating a service llm in nestjs
-- get answer, store it in postgre
-- store answer in redis as well
-- once this works I want to add kafka messaging by creating services : LLMKafkaMessage PostgreKafkaMessage RedisKafkaMessage If answers correct then process postgre and redis populating if not rollback if needed
