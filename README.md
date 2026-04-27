@@ -306,7 +306,6 @@ Redis documentation pour AI & vector caches (utile si tu changes d’avis)
 Intégration avec vecteur stores (Redis, pgvector)
 👉 https://docs.langchain.com/oss/javascript/integrations/vectorstores/redis
 
-- pour commencer je voulais faire l'interface statique nextjs - ensuite installer prisma dans nextjs ainsi que le schéma bdd / dis moi si il est ok : User : id, name, password History: id, request_text, request_vector, id_category, id_user Category: id, name yes I want to generate request groups from vectors along all request in History entity, is it easy, will my model give me vectors to group requests, summarize info from request and group similar requests together in category entity
 
 - create seed user for prisma in nestjs
 - create authentication in nestjs but at the end when I managed to create a full flow
